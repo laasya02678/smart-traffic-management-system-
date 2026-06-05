@@ -1,0 +1,233 @@
+import java.util.Scanner;
+
+class Node {
+    int vehicleId;
+    int height;
+    Node left, right;
+
+    Node(int vehicleId) {
+        this.vehicleId = vehicleId;
+        height = 1;
+    }
+}
+
+class AVLTree {
+
+    Node root;
+
+    int height(Node node) {
+        if (node == null)
+            return 0;
+        return node.height;
+    }
+
+    int getBalance(Node node) {
+        if (node == null)
+            return 0;
+        return height(node.left) - height(node.right);
+    }
+
+    Node rightRotate(Node y) {
+        Node x = y.left;
+        Node T2 = x.right;
+
+        x.right = y;
+        y.left = T2;
+
+        y.height = Math.max(height(y.left), height(y.right)) + 1;
+        x.height = Math.max(height(x.left), height(x.right)) + 1;
+
+        return x;
+    }
+
+    Node leftRotate(Node x) {
+        Node y = x.right;
+        Node T2 = y.left;
+
+        y.left = x;
+        x.right = T2;
+
+        x.height = Math.max(height(x.left), height(x.right)) + 1;
+        y.height = Math.max(height(y.left), height(y.right)) + 1;
+
+        return y;
+    }
+
+    Node insert(Node node, int vehicleId) {
+
+        if (node == null)
+            return new Node(vehicleId);
+
+        if (vehicleId < node.vehicleId)
+            node.left = insert(node.left, vehicleId);
+        else if (vehicleId > node.vehicleId)
+            node.right = insert(node.right, vehicleId);
+        else
+            return node;
+
+        node.height = 1 + Math.max(height(node.left), height(node.right));
+
+        int balance = getBalance(node);
+
+        // LL Rotation
+        if (balance > 1 && vehicleId < node.left.vehicleId)
+            return rightRotate(node);
+
+        // RR Rotation
+        if (balance < -1 && vehicleId > node.right.vehicleId)
+            return leftRotate(node);
+
+        // LR Rotation
+        if (balance > 1 && vehicleId > node.left.vehicleId) {
+            node.left = leftRotate(node.left);
+            return rightRotate(node);
+        }
+
+        // RL Rotation
+        if (balance < -1 && vehicleId < node.right.vehicleId) {
+            node.right = rightRotate(node.right);
+            return leftRotate(node);
+        }
+
+        return node;
+    }
+
+    Node minValueNode(Node node) {
+        Node current = node;
+
+        while (current.left != null)
+            current = current.left;
+
+        return current;
+    }
+
+    Node delete(Node root, int vehicleId) {
+
+        if (root == null)
+            return root;
+
+        if (vehicleId < root.vehicleId)
+            root.left = delete(root.left, vehicleId);
+
+        else if (vehicleId > root.vehicleId)
+            root.right = delete(root.right, vehicleId);
+
+        else {
+
+            if ((root.left == null) || (root.right == null)) {
+
+                Node temp = null;
+
+                if (temp == root.left)
+                    temp = root.right;
+                else
+                    temp = root.left;
+
+                if (temp == null) {
+                    root = null;
+                } else {
+                    root = temp;
+                }
+
+            } else {
+
+                Node temp = minValueNode(root.right);
+
+                root.vehicleId = temp.vehicleId;
+
+                root.right = delete(root.right, temp.vehicleId);
+            }
+        }
+
+        if (root == null)
+            return root;
+
+        root.height = Math.max(height(root.left), height(root.right)) + 1;
+
+        int balance = getBalance(root);
+
+        // LL
+        if (balance > 1 && getBalance(root.left) >= 0)
+            return rightRotate(root);
+
+        // LR
+        if (balance > 1 && getBalance(root.left) < 0) {
+            root.left = leftRotate(root.left);
+            return rightRotate(root);
+        }
+
+        // RR
+        if (balance < -1 && getBalance(root.right) <= 0)
+            return leftRotate(root);
+
+        // RL
+        if (balance < -1 && getBalance(root.right) > 0) {
+            root.right = rightRotate(root.right);
+            return leftRotate(root);
+        }
+
+        return root;
+    }
+
+    boolean search(Node root, int vehicleId) {
+
+        if (root == null)
+            return false;
+
+        if (root.vehicleId == vehicleId)
+            return true;
+
+        if (vehicleId < root.vehicleId)
+            return search(root.left, vehicleId);
+
+        return search(root.right, vehicleId);
+    }
+
+    void inorder(Node root) {
+        if (root != null) {
+            inorder(root.left);
+            System.out.print(root.vehicleId + " ");
+            inorder(root.right);
+        }
+    }
+}
+
+public class SmartTrafficManagementSystem {
+
+    public static void main(String[] args) {
+
+        Scanner sc = new Scanner(System.in);
+
+        AVLTree tree = new AVLTree();
+
+        System.out.print("Enter number of vehicles: ");
+        int n = sc.nextInt();
+
+        System.out.println("Enter Vehicle IDs:");
+
+        for (int i = 0; i < n; i++) {
+            int id = sc.nextInt();
+            tree.root = tree.insert(tree.root, id);
+        }
+
+        System.out.print("Enter Vehicle ID to Search: ");
+        int searchId = sc.nextInt();
+
+        if (tree.search(tree.root, searchId))
+            System.out.println("Vehicle " + searchId + " Found.");
+        else
+            System.out.println("Vehicle " + searchId + " Not Found.");
+
+        System.out.print("Enter Vehicle ID to Delete: ");
+        int deleteId = sc.nextInt();
+
+        tree.root = tree.delete(tree.root, deleteId);
+
+        System.out.println("Vehicle " + deleteId + " Deleted Successfully.");
+
+        System.out.println("\nVehicles in Traffic Network (Inorder Traversal):");
+        tree.inorder(tree.root);
+
+        sc.close();
+    }
+}
